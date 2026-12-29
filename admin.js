@@ -70,11 +70,24 @@ const list = v => v.split(',').map(x => x.trim()).filter(Boolean);
 const changed = () => { dirty = true; draw(); };
 function move(arr, i, step) { const j = i + step; if (arr[j] !== undefined) { [arr[i], arr[j]] = [arr[j], arr[i]]; changed(); } }
 
+const PRESETS = ['Clothing', 'Flowers', 'Keychains', 'Bags', 'Accessories', 'Hair accessories', 'Baby items', 'Home decor', 'Gifts'];
+const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
+function addCategory(name) { // returns the saved spelling
+  const found = D.categories.find(c => sameName(c, name));
+  if (!found) D.categories.push(name);
+  return found || name;
+}
+const categoryChoices = current => [...new Set([...D.categories, ...PRESETS, current].filter(Boolean))];
+
 const views = {
   Products() {
     if (editing) return productForm();
     return `<p>${D.products.length} products, ${D.reviews.length} approved reviews. Orders are in Netlify, under Forms.</p>
     <button class="btn" data-do="new">Add product</button>
+    <div class="panel"><h3>Categories</h3>
+    ${D.categories.map((c, i) => `<p class="row"><b>${esc(c)}</b> <button data-do="rencat" data-i="${i}">Rename</button> <button data-do="delcat" data-i="${i}">Remove</button></p>`).join('')}
+    <form id="catForm"><label>Choose a ready-made category<select name="preset"><option value="">Choose…</option>${PRESETS.filter(x => !D.categories.some(c => sameName(c, x))).map(x => `<option>${esc(x)}</option>`).join('')}</select></label>
+    <label>Or type your own<input name="custom" maxlength="40"></label><button class="btn">Add category</button></form></div>
     ${D.products.map((p, i) => `<div class="panel row">${p.images[0] ? `<img src="${esc(src(p.images[0]))}" alt="">` : ''}<b>${esc(p.name)}</b> ${money(p.price)} ${p.inStock ? '' : '(sold out)'}
     <button data-do="edit" data-i="${i}">Edit</button><button data-do="del" data-i="${i}">Delete</button></div>`).join('')}`;
   },
@@ -110,7 +123,8 @@ function productForm() {
   return `<form id="prodForm" class="panel">
   ${input('Product name', 'name', p.name, 'text', 'required')}${area('Description', 'description', p.description)}
   ${input('Price (৳)', 'price', p.price, 'number', 'min="0" required')}
-  <label>Category<select name="category">${D.categories.map(c => `<option ${c === p.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+  <label>Category<select name="category">${categoryChoices(p.category).map(c => `<option ${c === p.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+  <label>Or type a new category<input name="customCategory" maxlength="40"></label>
   <label>Add photos<input type="file" name="files" accept="image/*" multiple></label>
   <div class="row">${p.images.map((i, n) => `<span><img src="${esc(src(i))}" alt=""><button type="button" data-do="delimg" data-i="${n}">Remove</button></span>`).join('')}</div>
   ${input('Sizes, separated by commas (empty = no size)', 'sizes', p.sizes.join(', '))}
@@ -129,7 +143,7 @@ function keepTyped() {
   const f = $('#prodForm'); if (!f) return;
   const v = n => f.querySelector(`:scope > label [name="${n}"]`);
   Object.assign(editing, {name: v('name').value.trim(), description: v('description').value, price: Number(v('price').value),
-    category: v('category').value, sizes: list(v('sizes').value), inStock: v('inStock').checked, featured: v('featured').checked, isNew: v('isNew').checked,
+    category: v('customCategory').value.trim() || v('category').value, sizes: list(v('sizes').value), inStock: v('inStock').checked, featured: v('featured').checked, isNew: v('isNew').checked,
     fields: $$('.field', f).map(d => ({label: $('[name=label]', d).value.trim(), type: $('[name=type]', d).value, options: list($('[name=options]', d).value), required: $('[name=required]', d).checked}))});
 }
 
@@ -145,9 +159,14 @@ function draw() {
   const on = (id, fn) => { const f = $(id); if (f) f.onsubmit = async e => { e.preventDefault(); try { await fn(f); } catch { alert('Could not save that. Check the photo and your connection.'); } }; };
   on('#prodForm', () => {
     keepTyped();
+    editing.category = addCategory(editing.category);
     const i = D.products.findIndex(x => x.id === editing.id);
     i < 0 ? D.products.unshift(editing) : D.products[i] = editing;
     editing = null; changed();
+  });
+  on('#catForm', f => {
+    const name = f.elements.custom.value.trim() || f.elements.preset.value;
+    if (name) { addCategory(name); changed(); }
   });
   const files = $('#prodForm [name=files]');
   if (files) files.onchange = async () => {
@@ -197,6 +216,18 @@ function act(what, i) {
   if (what === 'edit') { editing = structuredClone(D.products[i]); draw(); }
   if (what === 'cancel') { editing = null; draw(); }
   if (what === 'del' && sure()) { D.products.splice(i, 1); changed(); }
+  if (what === 'rencat') {
+    const old = D.categories[i], name = (prompt('New name for ' + old, old) || '').trim();
+    if (!name || name === old) return;
+    const other = D.categories.find((c, n) => n !== i && sameName(c, name)); // merge instead of duplicating
+    D.products.forEach(p => { if (p.category === old) p.category = other || name; });
+    other ? D.categories.splice(i, 1) : D.categories[i] = name;
+    changed();
+  }
+  if (what === 'delcat') {
+    if (D.products.some(p => p.category === D.categories[i])) return alert('Products are using this category. Rename it, or move those products first.');
+    if (sure()) { D.categories.splice(i, 1); changed(); }
+  }
   if (what === 'delimg') { editing.images.splice(i, 1); draw(); }
   if (what === 'addfield') { editing.fields.push({label: '', type: 'text', options: [], required: false}); draw(); }
   if (what === 'delfield') { editing.fields.splice(i, 1); draw(); }
