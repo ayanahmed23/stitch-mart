@@ -1,30 +1,31 @@
-// The admin edits data.json and photos directly in your GitHub repository.
-let auth, D, tab = 'Products', editing = null, dirty = false, uploads = {};
+// The admin talks only to the Netlify Function. No GitHub token exists in the browser.
+let D, head, tab = 'Products', editing = null, dirty = false, uploads = {};
+// Remove the token that the old admin page stored on this phone
+localStorage.removeItem('sm-admin'); sessionStorage.removeItem('sm-admin');
 
-async function api(path, options = {}) {
-  const r = await fetch('https://api.github.com/repos/' + auth.repo + path, {cache: 'no-store', ...options,
-    headers: {Authorization: 'Bearer ' + auth.token, Accept: 'application/vnd.github+json', ...options.headers}});
-  if (!r.ok) throw new Error(r.status === 401 ? 'Wrong or expired token.' : r.status === 404 ? 'Repository, branch or data.json not found.' : r.status === 403 ? 'The token needs Contents: Read and write.' : 'GitHub error ' + r.status);
-  return r;
+async function api(action, payload = {}) {
+  const r = await fetch('/api/admin', {method: 'POST', credentials: 'same-origin',
+    headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action, ...payload})});
+  const body = await r.json().catch(() => ({}));
+  if (r.ok) return body;
+  if (r.status === 401) $('#login').hidden = false; // unsaved changes stay on screen
+  throw new Error(body.error || (r.status === 429 ? 'Too many requests. Wait one minute.' : r.status === 404 ? 'The admin function is not deployed.' : 'Request failed (' + r.status + ').'));
 }
-const post = (path, body, method = 'POST') => api(path, {method, body: JSON.stringify(body)}).then(r => r.json());
 
-async function signIn(a, keep) {
-  auth = a;
-  const info = await (await api('')).json();
-  if (!info.permissions || !info.permissions.push) throw new Error('This account cannot edit that repository.');
-  D = await (await api('/contents/data.json?ref=' + encodeURIComponent(a.branch), {headers: {Accept: 'application/vnd.github.raw+json'}})).json();
-  (keep ? localStorage : sessionStorage).setItem('sm-admin', JSON.stringify(a));
+async function open() {
+  if (!D) ({data: D, head} = await api('load'));
   $('#login').hidden = true; $('#panel').hidden = false;
   applyTheme(D.settings.colors); draw();
 }
 $('#login').onsubmit = async e => {
-  e.preventDefault(); const f = e.target;
-  try { await signIn({repo: f.repo.value.trim(), branch: f.branch.value.trim(), token: f.token.value.trim()}, f.keep.checked); }
-  catch (err) { $('.msg', f).textContent = err.message; }
+  e.preventDefault(); const f = e.target, msg = $('.msg', f);
+  msg.textContent = 'Signing in…';
+  try {
+    await api('login', {password: f.elements.password.value});
+    f.reset(); msg.textContent = ''; await open();
+  } catch (err) { msg.textContent = err.message; }
 };
-const saved = sessionStorage.getItem('sm-admin') || localStorage.getItem('sm-admin');
-if (saved) signIn(JSON.parse(saved), !!localStorage.getItem('sm-admin')).catch(err => $('#login .msg').textContent = err.message);
+open().catch(() => {}); // continues an existing session
 addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 
 // Shrinks a photo, keeps it until Publish, and returns its future file name
@@ -35,11 +36,12 @@ async function addImage(file) {
   c.width = img.width * k; c.height = img.height * k;
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
   URL.revokeObjectURL(url);
-  const data = c.toDataURL('image/jpeg', .8), path = 'images/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.jpg';
-  uploads[path] = data;
+  const data = c.toDataURL('image/jpeg', .8);
+  const {path, sha} = await api('upload', {content: data.split(',')[1]});
+  uploads[path] = {data, sha};
   return {path, canvas: c};
 }
-const src = p => uploads[p] || p;
+const src = p => uploads[p] ? uploads[p].data : p;
 
 // Picks the strongest colour in the logo and builds a readable palette
 function themeFrom(canvas) {
@@ -137,10 +139,10 @@ function draw() {
   ${views[tab]()}<div class="publish"><button class="btn" id="publish" ${dirty ? '' : 'disabled'}>Publish changes</button><p class="msg" role="status">${dirty ? 'You have unpublished changes.' : ''}</p></div>`;
   scrollTo(0, y);
   $$('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; editing = null; draw(); });
-  $('#out').onclick = () => { sessionStorage.removeItem('sm-admin'); localStorage.removeItem('sm-admin'); dirty = false; location.reload(); };
+  $('#out').onclick = async () => { if (dirty && !confirm('Sign out and lose unpublished changes?')) return; await api('logout').catch(() => {}); dirty = false; location.reload(); };
   $('#publish').onclick = publish;
   $$('[data-do]').forEach(b => b.onclick = () => act(b.dataset.do, Number(b.dataset.i)));
-  const on = (id, fn) => { const f = $(id); if (f) f.onsubmit = async e => { e.preventDefault(); try { await fn(f); } catch { alert('That photo could not be read. Try a JPG or PNG.'); } }; };
+  const on = (id, fn) => { const f = $(id); if (f) f.onsubmit = async e => { e.preventDefault(); try { await fn(f); } catch { alert('Could not save that. Check the photo and your connection.'); } }; };
   on('#prodForm', () => {
     keepTyped();
     const i = D.products.findIndex(x => x.id === editing.id);
@@ -151,7 +153,7 @@ function draw() {
   if (files) files.onchange = async () => {
     keepTyped();
     try { for (const f of files.files) editing.images.push((await addImage(f)).path); }
-    catch { alert('A photo could not be read. Try a JPG or PNG.'); }
+    catch (err) { alert('Photo not uploaded: ' + err.message); }
     draw();
   };
   on('#adForm', async f => {
@@ -184,7 +186,7 @@ function draw() {
       D.settings.logo = img.path;
       if (colors) { D.settings.colors = colors; applyTheme(colors); }
       changed();
-    } catch { alert('That photo could not be read. Try a JPG or PNG.'); }
+    } catch (err) { alert('Photo not uploaded: ' + err.message); }
   };
 }
 
@@ -210,19 +212,10 @@ async function publish() {
   const button = $('#publish'), msg = $('.publish .msg');
   button.disabled = true; msg.textContent = 'Publishing… keep this page open.';
   try {
-    const ref = '/git/ref/heads/' + auth.branch;
-    const head = (await (await api(ref)).json()).object.sha;
-    const base = (await (await api('/git/commits/' + head)).json()).tree.sha;
-    const json = JSON.stringify(D, null, 2);
-    const tree = [{path: 'data.json', mode: '100644', type: 'blob', content: json}];
-    for (const [path, data] of Object.entries(uploads)) {
-      if (!json.includes(path)) continue;
-      const blob = await post('/git/blobs', {content: data.split(',')[1], encoding: 'base64'});
-      tree.push({path, mode: '100644', type: 'blob', sha: blob.sha});
-    }
-    const newTree = await post('/git/trees', {base_tree: base, tree});
-    const commit = await post('/git/commits', {message: 'Update shop', tree: newTree.sha, parents: [head]});
-    await post('/git/refs/heads/' + auth.branch, {sha: commit.sha}, 'PATCH');
+    const json = JSON.stringify(D);
+    const files = Object.entries(uploads).filter(([path, u]) => u.sha && json.includes(path)).map(([path, u]) => ({path, sha: u.sha}));
+    ({head} = await api('publish', {data: D, head, uploads: files}));
+    files.forEach(f => delete uploads[f.path].sha); // already saved in GitHub
     dirty = false; button.textContent = 'Published';
     msg.textContent = 'Published. The shop updates in a minute or two.';
   } catch (err) { button.disabled = false; msg.textContent = 'Not published: ' + err.message; }
