@@ -45,9 +45,81 @@
     "Tops",
     "Flowers",
     "Keychains",
-    "Bags"
+    "Bags",
+    "Winter Accessories",
+    "Bag"
   ],
-  "products": [],
-  "ads": [],
+  "products": [
+    {
+      "id": "p1798527086167",
+      "name": "The Heartfelt Crochet Bag",
+      "description": "A charming handmade crochet bag designed to add a little love to your everyday style. Featuring six beautiful burgundy hearts against a soft cream base, a matching crochet handle and a delicate lace bow, this bag is a lovely blend of simplicity, creativity and elegance.",
+      "price": 899,
+      "category": "Bag",
+      "images": [
+        "images/1798527174191-3d6755db.jpg"
+      ],
+      "sizes": [],
+      "fields": [
+        {
+          "label": "",
+          "type": "color",
+          "options": [],
+          "required": false
+        }
+      ],
+      "inStock": true,
+      "featured": false,
+      "isNew": true
+    },
+    {
+      "id": "p1798526192724",
+      "name": "The Burgundy Classic – Handmade Ribbed Scarf",
+      "description": "A timeless winter essential, beautifully handcrafted with a soft ribbed texture and elegant fringed edges. Its rich burgundy shade adds a touch of warmth and sophistication to any outfit. Simple, cosy and effortlessly stylish — a classic piece made to keep you comfortable throughout the colder days.",
+      "price": 1299,
+      "category": "Winter Accessories",
+      "images": [
+        "images/1798526810361-1151ae73.jpg"
+      ],
+      "sizes": [],
+      "fields": [
+        {
+          "label": "",
+          "type": "color",
+          "options": [],
+          "required": false
+        }
+      ],
+      "inStock": true,
+      "featured": false,
+      "isNew": true
+    }
+  ],
+  "ads": [
+    {
+      "image": "images/1798527350105-a25ad142.jpg",
+      "title": "The Burgundy Classic Scarf",
+      "link": "",
+      "on": true
+    },
+    {
+      "image": "images/1798527354954-ceeb4437.jpg",
+      "title": "The Burgundy Classic Scarf",
+      "link": "",
+      "on": true
+    },
+    {
+      "image": "images/1798527413977-1e81a7ae.jpg",
+      "title": "The Heartfelt Crochet Bag",
+      "link": "",
+      "on": true
+    },
+    {
+      "image": "images/1798527414755-9d852b1d.jpg",
+      "title": "The Heartfelt Crochet Bag",
+      "link": "",
+      "on": true
+    }
+  ],
   "reviews": []
 }
