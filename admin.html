@@ -11,16 +11,12 @@
 <main>
   <h1>Stitch Mart admin</h1>
   <form id="login">
-    <p>Sign in with your GitHub details.</p>
-    <label>Repository (username/repo)<input name="repo" required placeholder="yourname/stitch-mart" autocapitalize="off"></label>
-    <label>Branch<input name="branch" value="main" required autocapitalize="off"></label>
-    <label>Access token<input name="token" type="password" required></label>
-    <label><input type="checkbox" name="keep"> Stay signed in on this phone</label>
+    <label>Admin password<input name="password" type="password" autocomplete="current-password" required></label>
     <button class="btn">Sign in</button><p class="msg" role="status"></p>
   </form>
   <div id="panel" hidden></div>
 </main>
 <script src="common.js"></script>
-<script src="admin.js"></script>
+<script src="admin.js?v=3"></script>
 </body>
 </html>
