@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>স্টিচ মার্ট | Bangladesh — Handmade crochet</title>
+<meta name="description" content="Handmade crochet from Stitch Mart, Bangladesh.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@500;700&family=Hind+Siliguri:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a href="#" class="brand" id="brand"></a>
+  <input id="search" type="search" placeholder="Search name or category" aria-label="Search products">
+  <nav>
+    <a href="#all">Shop</a><a href="#wish">Wishlist</a><a href="#reviews">Reviews</a><a href="#about">About</a><a href="#contact">Contact</a>
+  </nav>
+</header>
+<main id="app"><p class="empty">Loading the shop…</p></main>
+<footer id="contact"></footer>
+<a id="insta" class="float" target="_blank" rel="noopener">Instagram</a>
+<button id="up" class="up" aria-label="Back to top">↑</button>
+<dialog id="modal"></dialog>
+
+<!-- Netlify reads these hidden forms to receive orders and reviews -->
+<form name="order" data-netlify="true" netlify-honeypot="bot-field" hidden>
+  <input name="bot-field"><input name="order-id"><input name="name"><input name="phone">
+  <textarea name="address"></textarea><input name="city"><input name="postcode">
+  <input name="product"><input name="quantity"><textarea name="details"></textarea><input name="total">
+</form>
+<form name="review" data-netlify="true" netlify-honeypot="bot-field" enctype="multipart/form-data" hidden>
+  <input name="bot-field"><input name="name"><input name="product"><input name="rating">
+  <textarea name="review"></textarea><input type="file" name="photo">
+</form>
+
+<script src="common.js"></script>
+<script src="shop.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "settings": {
+    "brandName": "স্টিচ মার্ট",
+    "brandSub": "Bangladesh",
+    "instagram": "stitch.mart_",
+    "logo": "",
+    "heroTitle": "Crochet made by hand, made for you",
+    "heroText": "Choose a piece, pick your colours and order through Instagram.",
+    "about": "Every Stitch Mart piece is crocheted by hand.",
+    "contact": "Message us on Instagram.",
+    "deliveryInfo": "Delivery time is confirmed on Instagram.",
+    "areas": [{"name": "Inside Dhaka", "charge": 80}, {"name": "Outside Dhaka", "charge": 130}],
+    "colors": {"bg": "#fbf8f9", "primary": "#86304f", "accent": "#5f7560", "soft": "#f3e4e9"},
+    "show": {"ads": true, "categories": true, "featured": true, "new": true, "reviews": true, "about": true, "faq": true},
+    "faq": [{"q": "How do I order?", "a": "Open a product, fill in the form, copy your order and send it to us on Instagram."}]
+  },
+  "categories": ["Tops", "Flowers", "Keychains", "Bags"],
+  "products": [],
+  "ads": [],
+  "reviews": []
+}
